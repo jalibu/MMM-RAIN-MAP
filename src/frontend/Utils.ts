@@ -59,7 +59,7 @@ export function sanitizeAndFilterFrames(
 }
 
 export function changeSubstituteModuleVisibility(show: boolean, config: Config): void {
-  const substituteModules = config.substituteModules || config.substitudeModules || []
+  const substituteModules = config.substituteModules || []
   if (substituteModules.length > 0) {
     try {
       for (const curr of substituteModules) {

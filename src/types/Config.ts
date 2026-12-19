@@ -10,7 +10,6 @@ export interface Config {
   displayTimeline: boolean
   displayHoursBeforeRain: number
   substituteModules?: string[]
-  substitudeModules?: string[]
   extraDelayLastFrameMs: number
   extraDelayCurrentFrameMs: number
   invertColors: boolean

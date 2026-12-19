@@ -47,7 +47,7 @@ const rainConditions = getRainConditions()
 function createMockModule(config = {}) {
   const defaultConfig = {
     displayHoursBeforeRain: -1,
-    substitudeModules: []
+    substituteModules: []
   }
 
   const calls = {
