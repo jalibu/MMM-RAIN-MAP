@@ -11,6 +11,6 @@ module.exports = {
     { type: 'ci', section: 'Continuous Integration', hidden: false }
   ],
   scripts: {
-    postbump: 'node --run build && git add MMM-RAIN-MAP.js'
+    postbump: 'node --run build && git add MMM-RAIN-MAP.js leaflet.css'
   }
 }
