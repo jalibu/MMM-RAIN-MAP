@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.3.1](https://github.com/jalibu/MMM-RAIN-MAP/compare/v3.3.0...v3.3.1) (2026-12-19)
+
+### Fixed
+
+* **release:** include Leaflet CSS in release commit ([f63d653](https://github.com/jalibu/MMM-RAIN-MAP/commit/f63d6538dacf46a10e344e5918d2026ef7b90898))
+
+### Chores
+
+* update devDependencies ([1320dc6](https://github.com/jalibu/MMM-RAIN-MAP/commit/1320dc60bb96b2fa5ae98ff5886e1a605ba4dacb))
+
+### Code Refactoring
+
+* **config:** remove misspelled substituteModules alias ([5531a5c](https://github.com/jalibu/MMM-RAIN-MAP/commit/5531a5c0aafd115f6f4253383405d945e2d154f5))
+* **types:** type rain map runtime state ([db4bfc9](https://github.com/jalibu/MMM-RAIN-MAP/commit/db4bfc901a7c7b545df9daf2de500ba81750be43))
+
+### Build System
+
+* **deps:** update Leaflet to 2.0 beta 6 ([afc7029](https://github.com/jalibu/MMM-RAIN-MAP/commit/afc7029d8069fcc4fa13cda0f144569b8867ab9c))
+
 ## [3.3.0](https://github.com/jalibu/MMM-RAIN-MAP/compare/v3.2.0...v3.3.0) (2026-10-20)
 
 ### Added
