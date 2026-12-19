@@ -1,4 +1,4 @@
-import * as L from 'leaflet'
+import { Icon, LatLng, LeafletMap, Marker, TileLayer } from 'leaflet'
 import * as Log from 'logger'
 import {
   changeSubstituteModuleVisibility,
@@ -32,12 +32,12 @@ interface RuntimeData {
   updateTimer: ReturnType<typeof setTimeout> | null
   updateCycleId: number
   abortController: AbortController | null
-  map: L.Map | null
+  map: LeafletMap | null
   mapPosition: number
   numHistoryFrames: number
   numForecastFrames: number
   loopNumber: number
-  radarLayers: Map<number, L.TileLayer> | null
+  radarLayers: Map<number, TileLayer> | null
   timeDiv: HTMLSpanElement | null
   sliderDiv?: HTMLSpanElement
   timelineDiv?: HTMLSpanElement
@@ -114,12 +114,12 @@ Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
    * @property {number|null} updateTimer - setTimeout ID for the next data update
    * @property {number} updateCycleId - Identifies the active update loop
    * @property {AbortController|null} abortController - Controller to cancel pending fetches
-   * @property {L.Map|null} map - Leaflet map instance
+   * @property {LeafletMap|null} map - Leaflet map instance
    * @property {number} mapPosition - Current index in mapPositions array
    * @property {number} numHistoryFrames - Number of past radar frames
    * @property {number} numForecastFrames - Number of future radar frames
    * @property {number} loopNumber - Current loop count for position cycling
-   * @property {Map<number, L.TileLayer>|null} radarLayers - Radar tile layers keyed by timestamp
+   * @property {Map<number, TileLayer>|null} radarLayers - Radar tile layers keyed by timestamp
    * @property {HTMLSpanElement|null} timeDiv - Time display element
    * @property {HTMLSpanElement} [sliderDiv] - Timeline slider element
    * @property {HTMLSpanElement} [timelineDiv] - Timeline background element
@@ -198,18 +198,18 @@ Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
 
     const firstPosition = this.config.mapPositions[0]
 
-    this.runtimeData.map = new L.Map(mapDiv, {
+    this.runtimeData.map = new LeafletMap(mapDiv, {
       zoomControl: false,
       trackResize: false,
       attributionControl: false
     }).setView([firstPosition.lat, firstPosition.lng], firstPosition.zoom)
 
     // Sanitize map URL
-    new L.TileLayer(this.config.mapUrl.split('$').join('')).addTo(this.runtimeData.map)
+    new TileLayer(this.config.mapUrl.split('$').join('')).addTo(this.runtimeData.map)
 
     for (const marker of this.config.markers) {
-      new L.Marker([marker.lat, marker.lng], {
-        icon: new L.Icon({
+      new Marker([marker.lat, marker.lng], {
+        icon: new Icon({
           iconUrl: this.file(`img/marker-icon-2x-${getIconColor(marker)}.png`),
           shadowUrl: this.file(`img/marker-shadow.png`),
           iconSize: [25, 41],
@@ -344,13 +344,9 @@ Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
           this.runtimeData.mapPosition === this.config.mapPositions.length - 1 ? 0 : this.runtimeData.mapPosition + 1
         this.runtimeData.mapPosition = nextMapPosition
         const nextPosition = this.config.mapPositions[nextMapPosition]
-        map.setView(
-          new L.LatLng(nextPosition.lat, nextPosition.lng),
-          nextPosition.zoom || this.config.defaultZoomLevel,
-          {
-            animate: false
-          }
-        )
+        map.setView(new LatLng(nextPosition.lat, nextPosition.lng), nextPosition.zoom || this.config.defaultZoomLevel, {
+          animate: false
+        })
       } else {
         this.runtimeData.loopNumber += 1
       }
@@ -468,7 +464,7 @@ Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
 
       // Add new radar layers
       for (const timeframe of this.runtimeData.timeframes) {
-        const radarLayer = new L.TileLayer(
+        const radarLayer = new TileLayer(
           `${radarProvider.tileUrl}${timeframe.path}/256/{z}/{x}/{y}/${this.config.colorScheme}/1_1.png`,
           {
             tileSize: 256,
