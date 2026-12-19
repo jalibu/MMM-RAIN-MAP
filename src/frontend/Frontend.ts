@@ -1,6 +1,12 @@
 import * as L from 'leaflet'
 import * as Log from 'logger'
-import { changeSubstituteModuleVisibility, getIconColor, rainConditions, sanitizeAndFilterFrames } from './Utils'
+import {
+  changeSubstituteModuleVisibility,
+  getIconColor,
+  rainConditions,
+  RainFrame,
+  sanitizeAndFilterFrames
+} from './Utils'
 import { calculateRetryDelay } from './Retry'
 import { Config } from '../types/Config'
 import { WeatherPayload, CurrentWeatherPayload, OpenWeatherPayload } from '../types/MagicMirror'
@@ -20,6 +26,32 @@ const radarProviders = {
   }
 } as const
 
+interface RuntimeData {
+  animationPosition: number
+  animationTimer: ReturnType<typeof setTimeout> | null
+  updateTimer: ReturnType<typeof setTimeout> | null
+  updateCycleId: number
+  abortController: AbortController | null
+  map: L.Map | null
+  mapPosition: number
+  numHistoryFrames: number
+  numForecastFrames: number
+  loopNumber: number
+  radarLayers: Map<number, L.TileLayer> | null
+  timeDiv: HTMLSpanElement | null
+  sliderDiv?: HTMLSpanElement
+  timelineDiv?: HTMLSpanElement
+  timeframes: RainFrame[]
+  percentPerFrame: number
+  retryCount: number
+  nextRetryDelay: number
+  isHiddenDueToNoRain: boolean
+}
+
+interface RainMapModule {
+  runtimeData: RuntimeData
+}
+
 function getRadarProvider(config: Config) {
   const provider = config.provider || 'rainviewer'
   const defaults = radarProviders[provider] || radarProviders.rainviewer
@@ -36,7 +68,7 @@ function getRadarProvider(config: Config) {
   return defaults
 }
 
-Module.register<Config>('MMM-RAIN-MAP', {
+Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
   defaults: {
     provider: 'rainviewer',
     animationSpeedMs: 800,
@@ -111,6 +143,7 @@ Module.register<Config>('MMM-RAIN-MAP', {
     radarLayers: null,
     timeDiv: null,
     timeframes: [],
+    percentPerFrame: 0,
     retryCount: 0,
     nextRetryDelay: 0,
     isHiddenDueToNoRain: false
@@ -291,7 +324,8 @@ Module.register<Config>('MMM-RAIN-MAP', {
   },
 
   tick() {
-    if (!this.runtimeData.map || this.runtimeData.timeframes.length === 0) {
+    const { map, radarLayers, timeDiv } = this.runtimeData
+    if (!map || !radarLayers || this.runtimeData.timeframes.length === 0) {
       return
     }
 
@@ -310,11 +344,11 @@ Module.register<Config>('MMM-RAIN-MAP', {
           this.runtimeData.mapPosition === this.config.mapPositions.length - 1 ? 0 : this.runtimeData.mapPosition + 1
         this.runtimeData.mapPosition = nextMapPosition
         const nextPosition = this.config.mapPositions[nextMapPosition]
-        this.runtimeData.map.setView(
+        map.setView(
           new L.LatLng(nextPosition.lat, nextPosition.lng),
           nextPosition.zoom || this.config.defaultZoomLevel,
           {
-            animation: false
+            animate: false
           }
         )
       } else {
@@ -324,10 +358,10 @@ Module.register<Config>('MMM-RAIN-MAP', {
 
     // Manage radar layers
     const currentTimeframe = this.runtimeData.timeframes[this.runtimeData.animationPosition]
-    const currentRadarLayer = this.runtimeData.radarLayers.get(currentTimeframe.time)
+    const currentRadarLayer = radarLayers.get(currentTimeframe.time)
 
     const nextTimeframe = this.runtimeData.timeframes[nextAnimationPosition]
-    const nextRadarLayer = this.runtimeData.radarLayers.get(nextTimeframe.time)
+    const nextRadarLayer = radarLayers.get(nextTimeframe.time)
 
     if (nextRadarLayer) {
       nextRadarLayer.setOpacity(this.config.radarOpacity)
@@ -337,7 +371,7 @@ Module.register<Config>('MMM-RAIN-MAP', {
     }
 
     // Manage time
-    if (this.config.displayTime) {
+    if (this.config.displayTime && timeDiv) {
       const date = new Date(nextTimeframe.time * 1000)
       const timeString = date.toLocaleTimeString([], {
         hour: '2-digit',
@@ -345,19 +379,19 @@ Module.register<Config>('MMM-RAIN-MAP', {
         hour12: this.config.timeFormat !== 24,
         timeZone: this.config.timezone || undefined
       })
-      this.runtimeData.timeDiv.innerHTML = timeString
+      timeDiv.innerHTML = timeString
 
       if (this.config.colorizeTime) {
         if (nextAnimationPosition < this.runtimeData.numHistoryFrames - 1) {
-          this.runtimeData.timeDiv.classList = 'rain-map-time rain-map-history'
+          timeDiv.classList = 'rain-map-time rain-map-history'
         } else if (nextAnimationPosition === this.runtimeData.numHistoryFrames - 1) {
-          this.runtimeData.timeDiv.classList = 'rain-map-time rain-map-now'
+          timeDiv.classList = 'rain-map-time rain-map-now'
         } else {
-          this.runtimeData.timeDiv.classList = 'rain-map-time rain-map-forecast'
+          timeDiv.classList = 'rain-map-time rain-map-forecast'
         }
       }
 
-      if (this.config.displayTimeline) {
+      if (this.config.displayTimeline && this.runtimeData.sliderDiv) {
         this.runtimeData.sliderDiv.style.left = `${this.runtimeData.percentPerFrame * nextAnimationPosition}%`
       }
     }
@@ -404,13 +438,19 @@ Module.register<Config>('MMM-RAIN-MAP', {
       this.runtimeData.numForecastFrames = forecastFrames.length
       this.runtimeData.timeframes = [...historyFrames, ...forecastFrames]
 
+      const map = this.runtimeData.map
+      const radarLayers = this.runtimeData.radarLayers
+      if (!map || !radarLayers) {
+        return
+      }
+
       // Clear old radar layers using our tracked Map to avoid the Leaflet
       // eachLayer + removeLayer mutation bug (modifying _layers during iteration
       // can silently skip layers, leaving old frames visible at opacity 1).
-      for (const layer of this.runtimeData.radarLayers.values()) {
-        this.runtimeData.map.removeLayer(layer)
+      for (const layer of radarLayers.values()) {
+        map.removeLayer(layer)
       }
-      this.runtimeData.radarLayers.clear()
+      radarLayers.clear()
 
       this.runtimeData.animationPosition = 0
       if (this.runtimeData.timeframes.length === 0) {
@@ -436,14 +476,14 @@ Module.register<Config>('MMM-RAIN-MAP', {
             zIndex: 2
           }
         )
-        this.runtimeData.radarLayers.set(timeframe.time, radarLayer)
-        if (!this.runtimeData.map.hasLayer(radarLayer)) {
-          this.runtimeData.map.addLayer(radarLayer)
+        radarLayers.set(timeframe.time, radarLayer)
+        if (!map.hasLayer(radarLayer)) {
+          map.addLayer(radarLayer)
         }
       }
 
       // Prepare timeline
-      if (this.config.displayTimeline) {
+      if (this.config.displayTimeline && this.runtimeData.timelineDiv) {
         this.runtimeData.percentPerFrame =
           100 / (this.runtimeData.numHistoryFrames + this.runtimeData.numForecastFrames)
         const historyPart = (this.runtimeData.numHistoryFrames - 1) * this.runtimeData.percentPerFrame
@@ -524,7 +564,7 @@ Module.register<Config>('MMM-RAIN-MAP', {
       case 'OPENWEATHER_ONE_CALL_FORECAST_WEATHER_UPDATE':
         if (this.config.displayHoursBeforeRain === 0) {
           const currentCondition = (payload as OpenWeatherPayload).current?.weather?.[0]?.icon
-          this.handleCurrentWeatherCondition(currentCondition)
+          this.handleCurrentWeatherCondition(currentCondition ?? '')
         }
         break
 

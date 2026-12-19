@@ -24,9 +24,7 @@ export const rainConditions = [
 ] as const
 
 export function getIconColor(marker: Marker): string {
-  return marker.color && supportedIconColors.includes(marker.color as (typeof supportedIconColors)[number])
-    ? marker.color
-    : 'red'
+  return marker.color && supportedIconColors.some((color) => color === marker.color) ? marker.color : 'red'
 }
 
 export interface RainFrame {
