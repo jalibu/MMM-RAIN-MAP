@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.3.2](https://github.com/jalibu/MMM-RAIN-MAP/compare/v3.3.1...v3.3.2) (2026-12-28)
+
+### Chores
+
+* **schema:** add default values to config properties ([a2a3680](https://github.com/jalibu/MMM-RAIN-MAP/commit/a2a3680619f83d7586c2acb18bf3fe0a54891e51))
+* update devDependencies ([4f7a065](https://github.com/jalibu/MMM-RAIN-MAP/commit/4f7a06556f1809dfe0bc9a197841e4f05674fb9f))
+
+### Code Refactoring
+
+* **config:** source defaults from schema ([eac821c](https://github.com/jalibu/MMM-RAIN-MAP/commit/eac821ccf6aa15cb72317d391cfe0a687b427d50))
+
 ## [3.3.1](https://github.com/jalibu/MMM-RAIN-MAP/compare/v3.3.0...v3.3.1) (2026-12-19)
 
 ### Fixed
