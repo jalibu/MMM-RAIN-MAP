@@ -9,47 +9,29 @@ const path = require('node:path')
  * Tests verify the default configuration values match expectations
  * and are set to reasonable values to avoid API rate limiting.
  *
- * Note: We parse the TypeScript source directly to avoid loading
- * the compiled module which includes the entire Leaflet library.
+ * The runtime module and these tests share config.schema.json as the
+ * source of truth, avoiding execution of the compiled Leaflet bundle.
  */
 
-/**
- * Extract defaults from TypeScript source file
- */
-function extractDefaults() {
-  const tsPath = path.join(__dirname, '../../src/frontend/Frontend.ts')
-  const content = fs.readFileSync(tsPath, 'utf8')
-
-  const defaults = {}
-
-  // Parse individual values directly from the source file
-  const patterns = [
-    { key: 'provider', regex: /provider:\s*'([^']+)'/ },
-    { key: 'animationSpeedMs', regex: /animationSpeedMs:\s*(\d+)/ },
-    { key: 'defaultZoomLevel', regex: /defaultZoomLevel:\s*(\d+)/ },
-    { key: 'maxHistoryFrames', regex: /maxHistoryFrames:\s*(-?\d+)/ },
-    { key: 'maxForecastFrames', regex: /maxForecastFrames:\s*(-?\d+)/ },
-    { key: 'radarOpacity', regex: /radarOpacity:\s*(\d+(?:\.\d+)?)/ },
-    { key: 'updateIntervalInSeconds', regex: /updateIntervalInSeconds:\s*(\d+)/ }
-  ]
-
-  for (const { key, regex } of patterns) {
-    const match = content.match(regex)
-    if (match) {
-      defaults[key] = key === 'provider' ? match[1] : parseInt(match[1], 10)
-    }
-  }
-
-  return defaults
-}
-
-const defaults = extractDefaults()
+const schemaPath = path.join(__dirname, '../../config.schema.json')
+const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'))
+const defaults = Object.fromEntries(
+  Object.entries(schema.properties)
+    .filter(([, property]) => Object.hasOwn(property, 'default'))
+    .map(([key, property]) => [key, property.default])
+)
 
 describe('MMM-RAIN-MAP Configuration', () => {
   describe('Default Values', () => {
-    test('defaults were extracted from source', () => {
+    test('defaults were extracted from the schema', () => {
       assert.ok(defaults, 'Defaults should be extracted')
       assert.ok(Object.keys(defaults).length > 0, 'Defaults should have values')
+    })
+
+    test('frontend consumes schema defaults without a duplicate object', () => {
+      const frontend = fs.readFileSync(path.join(__dirname, '../../src/frontend/Frontend.ts'), 'utf8')
+      assert.match(frontend, /import configSchema from '\.\.\/\.\.\/config\.schema\.json'/u)
+      assert.doesNotMatch(frontend, /defaults:\s*\{\s*provider:/u)
     })
 
     test('animationSpeedMs is set to 800 (optimized for API load)', () => {

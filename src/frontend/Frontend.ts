@@ -10,6 +10,7 @@ import {
 import { calculateRetryDelay } from './Retry'
 import { Config } from '../types/Config'
 import { WeatherPayload, CurrentWeatherPayload, OpenWeatherPayload } from '../types/MagicMirror'
+import configSchema from '../../config.schema.json'
 
 // Global or injected variable declarations
 
@@ -68,42 +69,17 @@ function getRadarProvider(config: Config) {
   return defaults
 }
 
+const schemaDefaults = Object.fromEntries(
+  Object.entries(configSchema.properties).flatMap(([key, property]) => {
+    if (!Object.hasOwn(property, 'default')) return []
+    return [[key, structuredClone(Reflect.get(property, 'default'))]]
+  })
+) as unknown as Config
+
 Module.register<Config, RainMapModule>('MMM-RAIN-MAP', {
   defaults: {
-    provider: 'rainviewer',
-    animationSpeedMs: 800,
-    colorizeTime: true,
-    colorScheme: 2,
-    defaultZoomLevel: 6,
-    displayClockSymbol: true,
-    displayTime: true,
-    displayTimeline: true,
-    displayHoursBeforeRain: -1,
-    invertColors: false,
-    substituteModules: [],
-    extraDelayLastFrameMs: 2000,
-    extraDelayCurrentFrameMs: 5000,
-    markers: [
-      { lat: 49.41, lng: 8.717, color: 'red' },
-      { lat: 48.856, lng: 2.35, color: 'green' }
-    ],
-    mapPositions: [
-      { lat: 49.41, lng: 8.717, zoom: 7, loops: 1 },
-      { lat: 49.41, lng: 8.717, zoom: 5, loops: 2 },
-      { lat: 48.856, lng: 2.35, zoom: 5, loops: 1 },
-      { lat: 48.856, lng: 2.35, zoom: 7, loops: 2 },
-      { lat: 49.15, lng: 6.154, zoom: 4, loops: 2 }
-    ],
-
-    mapUrl: 'https://a.tile.openstreetmap.de/{z}/{x}/{y}.png',
-    mapHeight: '420px',
-    mapWidth: '420px',
-    maxHistoryFrames: 6,
-    maxForecastFrames: 0, // Forecast currently unavailable in RainViewer free API
-    radarOpacity: 1,
-    timeFormat: config.timeFormat || 24,
-    timezone: null,
-    updateIntervalInSeconds: 600
+    ...schemaDefaults,
+    timeFormat: config.timeFormat || schemaDefaults.timeFormat
   },
 
   /**
