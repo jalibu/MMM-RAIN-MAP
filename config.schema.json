@@ -2,27 +2,29 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "provider": { "type": "string", "enum": ["rainviewer", "librewxr"] },
+    "provider": { "type": "string", "enum": ["rainviewer", "librewxr"], "default": "rainviewer" },
     "providerUrl": { "type": "string", "description": "Optional base URL for the selected radar provider" },
-    "animationSpeedMs": { "type": "integer", "minimum": 0 },
-    "colorizeTime": { "type": "boolean" },
-    "colorScheme": { "type": "integer" },
-    "defaultZoomLevel": { "type": "number" },
-    "displayClockSymbol": { "type": "boolean" },
-    "displayTime": { "type": "boolean" },
-    "displayTimeline": { "type": "boolean" },
+    "animationSpeedMs": { "type": "integer", "minimum": 0, "default": 800 },
+    "colorizeTime": { "type": "boolean", "default": true },
+    "colorScheme": { "type": "integer", "default": 2 },
+    "defaultZoomLevel": { "type": "number", "default": 6 },
+    "displayClockSymbol": { "type": "boolean", "default": true },
+    "displayTime": { "type": "boolean", "default": true },
+    "displayTimeline": { "type": "boolean", "default": true },
     "displayHoursBeforeRain": {
       "type": "number",
-      "description": "Hide the map when no rain is expected within this many hours; negative disables hiding"
+      "description": "Hide the map when no rain is expected within this many hours; negative disables hiding",
+      "default": -1
     },
-    "invertColors": { "type": "boolean" },
+    "invertColors": { "type": "boolean", "default": false },
     "substituteModules": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Modules hidden while the rain map is active"
+      "description": "Modules hidden while the rain map is active",
+      "default": []
     },
-    "extraDelayLastFrameMs": { "type": "integer", "minimum": 0 },
-    "extraDelayCurrentFrameMs": { "type": "integer", "minimum": 0 },
+    "extraDelayLastFrameMs": { "type": "integer", "minimum": 0, "default": 2000 },
+    "extraDelayCurrentFrameMs": { "type": "integer", "minimum": 0, "default": 5000 },
     "markers": {
       "type": "array",
       "items": {
@@ -33,7 +35,11 @@
           "color": { "type": "string" }
         },
         "required": ["lat", "lng"]
-      }
+      },
+      "default": [
+        { "lat": 49.41, "lng": 8.717, "color": "red" },
+        { "lat": 48.856, "lng": 2.35, "color": "green" }
+      ]
     },
     "mapPositions": {
       "type": "array",
@@ -46,20 +52,32 @@
           "loops": { "type": "integer", "minimum": 1 }
         },
         "required": ["lat", "lng", "zoom"]
-      }
+      },
+      "default": [
+        { "lat": 49.41, "lng": 8.717, "zoom": 7, "loops": 1 },
+        { "lat": 49.41, "lng": 8.717, "zoom": 5, "loops": 2 },
+        { "lat": 48.856, "lng": 2.35, "zoom": 5, "loops": 1 },
+        { "lat": 48.856, "lng": 2.35, "zoom": 7, "loops": 2 },
+        { "lat": 49.15, "lng": 6.154, "zoom": 4, "loops": 2 }
+      ]
     },
-    "mapUrl": { "type": "string", "description": "Leaflet tile URL template" },
-    "mapHeight": { "type": "string" },
-    "mapWidth": { "type": "string" },
-    "maxHistoryFrames": { "type": "integer", "minimum": 0 },
-    "maxForecastFrames": { "type": "integer", "minimum": 0 },
-    "radarOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
-    "timeFormat": { "type": "integer", "enum": [12, 24] },
-    "timezone": { "type": ["string", "null"] },
+    "mapUrl": {
+      "type": "string",
+      "description": "Leaflet tile URL template",
+      "default": "https://a.tile.openstreetmap.de/{z}/{x}/{y}.png"
+    },
+    "mapHeight": { "type": "string", "default": "420px" },
+    "mapWidth": { "type": "string", "default": "420px" },
+    "maxHistoryFrames": { "type": "integer", "minimum": 0, "default": 6 },
+    "maxForecastFrames": { "type": "integer", "minimum": 0, "default": 0 },
+    "radarOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+    "timeFormat": { "type": "integer", "enum": [12, 24], "default": 24 },
+    "timezone": { "type": ["string", "null"], "default": null },
     "updateIntervalInSeconds": {
       "type": "integer",
       "minimum": 300,
-      "description": "Radar data refresh interval in seconds"
+      "description": "Radar data refresh interval in seconds",
+      "default": 600
     }
   }
 }
